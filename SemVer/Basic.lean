@@ -299,9 +299,31 @@ is stated as [item #9 in semver.org](https://semver.org/#spec-item-9).
 -/
 def NonEmptyString : Type := { s : String // !s.isEmpty }
 
-deriving instance DecidableEq, BEq, ToString, Repr for NonEmptyString
 
 namespace NonEmptyString
+
+theorem eq_of_val_eq  : ∀ {s t : NonEmptyString}, Eq s.val t.val → Eq s t
+  | ⟨_, _⟩, ⟨_, _⟩, rfl => rfl
+
+theorem val_eq_of_eq {s t : NonEmptyString} (h : Eq s t) : Eq s.val t.val :=
+  h ▸ rfl
+
+instance instDecidableEqNonEmptyString : DecidableEq NonEmptyString := fun s t => {
+  decide := decide (Eq s.val t.val)
+  reflects_decide :=
+    match instDecidableEqString s.val t.val with
+    | isTrue  h => eq_of_val_eq h
+    | isFalse h => fun h' => absurd (val_eq_of_eq h') h
+}
+
+instance : BEq NonEmptyString where
+  beq := fun (s t : NonEmptyString) ↦ s.val == t.val
+
+instance : ToString NonEmptyString where
+  toString := fun (s : NonEmptyString) ↦ s.val
+
+instance : Repr NonEmptyString where
+  reprPrec := fun (s : NonEmptyString) (n : Nat) ↦ Repr.reprPrec s.val n
 
 /--
 _Less-than_-relation for non-empty strings.
